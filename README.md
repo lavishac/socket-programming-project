@@ -1,6 +1,6 @@
-CIS 457 - Socket Programming Project
-Names: Jeniffer, Ipek, Lavisha
-Project Description:
+# CIS 457 - Socket Programming Project
+**Names:** Jeniffer, Ipek, Lavisha
+## Project Description:
 This project uses Python socket programming to build a TCP group chat. One server accepts many clients at the same time. Each client picks a username, and can send messages to everyone in the chat or private messages to a single user. Clients can also send any file to another user.
 
 Files:
