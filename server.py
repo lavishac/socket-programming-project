@@ -1,5 +1,6 @@
 from socket import *
 import threading
+import json
 
 # Fixed header size for messages.
 HEADERSIZE = 64
@@ -49,6 +50,27 @@ def broadcast(text, sender):
                 except OSError:
                     del clients[name]
 
+def forward_file(conn, name, message):
+    """Forward a file to the intended recipient."""
+    try:
+        file_info = json.loads(message)
+        recipient = file_info['recipient']
+
+        with clients_lock:
+            if recipient not in clients:
+                send(conn, f'User {recipient} not found.')
+                return
+
+            # Include the sender's username with the file.
+            file_info['sender'] = name
+
+            # Forward the file to the recipient.
+            send(clients[recipient], '/file ' + json.dumps(file_info))
+            send(conn, f'File forwarded to {recipient}.')
+
+    except (ValueError, KeyError, TypeError, OSError) as e:
+        print(f'File transfer error: {e}')
+
 def handle_client(conn, addr):
     """One thread per client: read messages and relay them."""
     name = None
@@ -68,15 +90,20 @@ def handle_client(conn, addr):
                 return
             # Save the client under its unique username.
             clients[name] = conn
+            send(conn, f'Welcome, {name}! Use /msg name text for private messages or /sendfile name filepath to send files.')
+
         print(f'{name} joined from {addr}')
-        send(conn, f'Welcome, {name}! Use /msg name text for private messages.')
         
         while True:
             text = recv_message(conn)
             if text is None:
                 break
+            # File transfer: send a file to one user.
+            if text.startswith('/file '):
+                forward_file(conn, name, text[6:])
+
             # Private message: /msg name text
-            if text.startswith('/msg '):
+            elif text.startswith('/msg '):
                 parts = text.split(' ', 2)
                 with clients_lock:
                     if len(parts) < 3:
